@@ -1,0 +1,25 @@
+{
+    "name": "HunterAllen.CharacterStateMachine",
+    "rootNamespace": "HunterAllen.CharacterStateMachine",
+    "references": [
+        "GUID:9192beac96f4f8e4aa3e16f2d9a50341",
+        "GUID:68c74ebb750843e4586e79a718d2451b",
+        "GUID:49dd5e3e9d6515747a4cc43ce51b8dc7",
+        "GUID:30817c1a0e6d646d99c048fc403f5979"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.mirror-networking.mirror",
+            "expression": "0.0.0",
+            "define": "MIRROR"
+        }
+    ],
+    "noEngineReferences": false
+}

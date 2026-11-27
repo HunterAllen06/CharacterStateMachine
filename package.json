@@ -1,0 +1,14 @@
+{
+  "name" : "com.hunterallen.characterstatemachine",
+  "version" : "1.0.0",
+  "displayName" : "Character State Machine",
+  "author": 
+  {
+    "name": "Hunter Allen"
+  },
+  "dependencies":
+  {
+    "com.hunterallen.statemachine" : "https://github.com/HunterAllen06/StateMachine.git",
+    "com.hunterallen.utilityscripts" : "https://github.com/HunterAllen06/UtilityScripts.git"
+  }
+}
