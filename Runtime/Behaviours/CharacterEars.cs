@@ -9,8 +9,10 @@ namespace HunterAllen.CharacterStateMachine
     [System.Serializable]
     public class CharacterEars : ICharacterBrainUser
     {
-        public SoundListener Ears;
         public CharacterBrain Brain { get; set; }
+        public SoundListener Ears;
+        [SerializeField]
+        List<string> _tags = new() { "Default" };
 
         public float VolumeThreshold = 0.05f;
         [SerializeField]
@@ -44,24 +46,27 @@ namespace HunterAllen.CharacterStateMachine
             }
             for (int i = _inactiveEmitters.Count - 1; i >= 0; i--)
             {
-                var id = _inactiveEmitters[i];
+                // TO DO - Redo certainty handling
                 
-                if (Brain.Points.TryGetValue(id, out var point))
-                {
-                    var newPoint = (point.Item1, point.Item2 - (_certaintyLossRate * Time.deltaTime));
-                    Debug.Log($"Losing Certainty: [{point.Item2.ToString("0.00")}] => [{newPoint.Item2.ToString("0.00")}]");
-                    Brain.Points[id] = newPoint;
-                    if (newPoint.Item2 <= 0)
-                    {
-                        Brain.Points.Remove(id);
-                        _inactiveEmitters.Remove(id);
-                    }
-                }
+                // var id = _inactiveEmitters[i];
+                
+                // if (Brain.Points.TryGetValue(id, out var point))
+                // {
+                //     var newPoint = (point.Item1, point.Item2 - (_certaintyLossRate * Time.deltaTime));
+                //     Brain.Points[id] = newPoint;
+                //     if (newPoint.Item2 <= 0)
+                //     {
+                //         Brain.Points.Remove(id);
+                //         _inactiveEmitters.Remove(id);
+                //     }
+                // }
             }
         }
 
         void OnHearSound(SoundEmission sound)
         {
+            if (!_tags.Contains(sound.Tag)) return;
+            
             if (_inactiveEmitters.Contains(sound.EmitterId)) _inactiveEmitters.Remove(sound.EmitterId);
 
             if (sound.Volume < VolumeThreshold) return;
@@ -75,7 +80,10 @@ namespace HunterAllen.CharacterStateMachine
 
         void OnStopHearingSound(SoundEmission sound)
         {
+            if (!_tags.Contains(sound.Tag)) return;
+
             if (!_inactiveEmitters.Contains(sound.EmitterId)) _inactiveEmitters.Add(sound.EmitterId);
+            
             // _inactiveEmitters.Add(sound.EmitterId);
         }
     }

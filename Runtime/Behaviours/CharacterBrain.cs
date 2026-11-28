@@ -15,16 +15,26 @@ namespace HunterAllen.CharacterStateMachine
         public float CertaintyThreshold = 0.1f;
 
         public Dictionary<string, (Vector3, float)> Points = new();
-        public Stack<string> RecentlyVisitedIdPoints = new(5);
 
         List<ICharacterBrainUser> _users = new();
 
         public event Action<Vector3> OnInterest;
         public Condition HasCurrentPoint;
 
+        public CharacterBrain(params ICharacterBrainUser[] users)
+        {
+            CertaintyThreshold = 0.1f;
+            HasCurrentPoint = new(() => CurrentPoint != default);
+            
+            foreach (var user in users)
+            {
+                user.Initialize(this);
+                AddUser(user);
+            }
+        }
         public CharacterBrain(float certaintyThreshold = 0.1f, params ICharacterBrainUser[] users)
         {
-            certaintyThreshold = CertaintyThreshold;
+            CertaintyThreshold = certaintyThreshold;
             HasCurrentPoint = new(() => CurrentPoint != default);
             
             foreach (var user in users)
@@ -64,18 +74,24 @@ namespace HunterAllen.CharacterStateMachine
             Points.Remove(id);
         }
 
+        public void ConvertToInstance(string id)
+        {
+            if (!Points.TryGetValue(id, out var point)) return;
+            Points[point.Item1.ToString()] = point;
+            Points.Remove(id);
+        }
+
         public void MarkAsVisited(string id)
         {
             if (!Points.ContainsKey(id)) return;
             RemovePoint(id);
-            RecentlyVisitedIdPoints.Push(id);
-            RecentlyVisitedIdPoints.TrimExcess();
             FindHighestCertaintyPoint();
         }
 
         public Vector3 FindHighestCertaintyPoint()
         {
             Point = default;
+            CurrentPointId = null;
             float largestCertainty = 0f;
             var certainty = 0f;
 

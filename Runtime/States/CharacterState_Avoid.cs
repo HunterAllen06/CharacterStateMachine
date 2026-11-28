@@ -8,18 +8,18 @@ namespace HunterAllen.CharacterStateMachine
 {
     public class CharacterState_Avoid : CharacterMovementState
     {
+        CharacterBrain _brain;
         Character_WanderContext _wanderContext;
-        Character_TargetDetectionContext _targetDetectionContext;
 
         float _elapsedTime;
         float _timeAwayFromTarget;
         float _cooldown;
         float _distanceToTarget;
 
-        public CharacterState_Avoid(ICharacterStateMachine context, Character_WanderContext wanderContext, Character_TargetDetectionContext targetDetectionContext) : base(context)
+        public CharacterState_Avoid(ICharacterStateMachine context, Character_WanderContext wanderContext, CharacterBrain brain) : base(context)
         {
+            _brain = brain;
             _wanderContext = wanderContext;
-            _targetDetectionContext = targetDetectionContext;
         }
     
         public override void OnEnterState()
@@ -34,7 +34,7 @@ namespace HunterAllen.CharacterStateMachine
         {
             // _targetDetectionContext.AssignClosestAvailableTarget();
 
-            if (_context.Target == null)
+            if (_brain.CurrentPoint == default)
             {
                 _timeAwayFromTarget += Time.deltaTime;
                 return;
@@ -51,12 +51,12 @@ namespace HunterAllen.CharacterStateMachine
             }
     
             _context.Agent.SetDestination(ProvidePosition());
-            _distanceToTarget = _context.Agent.GetPathDistanceNonAlloc(_context.Target.position);
+            _distanceToTarget = _context.Agent.GetPathDistanceNonAlloc(_brain.CurrentPoint);
             _cooldown = 0.6f;
         }
 
-        public override Vector3 ProvidePosition() => FindEscapePosition(_context.Agent.transform.position - _context.Target.position);
-        public override bool DestinationCondition() => _distanceToTarget >= _targetDetectionContext.TargetInterestRange + 1 || _timeAwayFromTarget > 0.5f;
+        public override Vector3 ProvidePosition() => FindEscapePosition(_context.Agent.transform.position - _brain.CurrentPoint);
+        public override bool DestinationCondition() => _distanceToTarget >= _wanderContext.WanderRadius || _timeAwayFromTarget > 0.5f;
 
         Vector3 _directEscape;
         NavMeshHit _directHit;
@@ -89,9 +89,9 @@ namespace HunterAllen.CharacterStateMachine
 
                 if (NavMesh.SamplePosition(_attemptedEscape, out _attemptedHit, _wanderContext.WanderRadius, NavMesh.AllAreas))
                 {
-                    if (Vector3.Distance(_context.Target.position, _attemptedHit.position) >= _furthestDistance)
+                    if (Vector3.Distance(_brain.CurrentPoint, _attemptedHit.position) >= _furthestDistance)
                     {
-                        _furthestDistance = Vector3.Distance(_context.Target.position, _attemptedHit.position);
+                        _furthestDistance = Vector3.Distance(_brain.CurrentPoint, _attemptedHit.position);
                         _furthestHit = _attemptedHit;
                     }
                 }

@@ -18,19 +18,16 @@ namespace HunterAllen.CharacterStateMachine
             if (!Application.isPlaying) return;
             Instance.RegisterViewer(visionComponent);
         }
-
         internal static void Register(ViewableComponent viewableComponent)
         {
             if (!Application.isPlaying) return;
             Instance.RegisterViewable(viewableComponent);
         }
-
         internal static void Deregister(ViewerComponent visionComponent)
         {
             if (!Application.isPlaying) return;
             Instance.DeregisterViewer(visionComponent);
         }
-
         internal static void Deregister(ViewableComponent viewableComponent)
         {
             if (!Application.isPlaying) return;

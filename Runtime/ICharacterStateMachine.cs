@@ -8,6 +8,7 @@ namespace HunterAllen.CharacterStateMachine
     {
         public CharacterBrain Brain { get; set; }
         public NavMeshAgent Agent { get; }
+        [Obsolete]
         public Transform Target { get; set; }
 
         public Action<GameObject> OnTargetChange { get; set; }

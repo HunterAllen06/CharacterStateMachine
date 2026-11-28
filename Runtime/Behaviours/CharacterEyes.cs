@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HunterAllen.Utility;
 using UnityEngine;
 
@@ -9,6 +10,8 @@ namespace HunterAllen.CharacterStateMachine
     {
         public ViewerComponent Eyes;
         public CharacterBrain Brain { get; set; }
+
+        Dictionary<ViewableComponent, float> _points = new();
 
         public void _Initialize(CharacterBrain brain)
         {
