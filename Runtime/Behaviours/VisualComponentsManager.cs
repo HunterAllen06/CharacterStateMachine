@@ -11,22 +11,23 @@ namespace HunterAllen.CharacterStateMachine
         static VisualComponentsManager _instance;
 
         static List<ViewerComponent> _viewers = new();
+        static List<ViewableComponent> _viewables = new();
 
         #region Register/Deregister
-        internal static void Register(ViewerComponent visionComponent)
+        internal static void Register(ViewerComponent viewerComponent)
         {
             if (!Application.isPlaying) return;
-            Instance.RegisterViewer(visionComponent);
+            Instance.RegisterViewer(viewerComponent);
         }
         internal static void Register(ViewableComponent viewableComponent)
         {
             if (!Application.isPlaying) return;
             Instance.RegisterViewable(viewableComponent);
         }
-        internal static void Deregister(ViewerComponent visionComponent)
+        internal static void Deregister(ViewerComponent viewerComponent)
         {
             if (!Application.isPlaying) return;
-            Instance.DeregisterViewer(visionComponent);
+            Instance.DeregisterViewer(viewerComponent);
         }
         internal static void Deregister(ViewableComponent viewableComponent)
         {
@@ -50,10 +51,13 @@ namespace HunterAllen.CharacterStateMachine
             }
         }
 
-        void RegisterViewer(ViewerComponent visionComponent)
+        void RegisterViewer(ViewerComponent viewerComponent)
         {
-            if (!Application.isPlaying || _viewers.Contains(visionComponent)) return;
-            _viewers.Add(visionComponent);
+            foreach (var viewable in _viewables)
+            {
+                viewerComponent.TryRegisterViewable(viewable);
+            }
+            _viewers.Add(viewerComponent);
         }
         void RegisterViewable(ViewableComponent viewableComponent)
         {
@@ -61,11 +65,15 @@ namespace HunterAllen.CharacterStateMachine
             {
                 viewer.TryRegisterViewable(viewableComponent);
             }
+            _viewables.Add(viewableComponent);
         }
-        void DeregisterViewer(ViewerComponent visionComponent)
+        void DeregisterViewer(ViewerComponent viewerComponent)
         {
-            if (!Application.isPlaying || !_viewers.Contains(visionComponent)) return;
-            _viewers.Remove(visionComponent);
+            foreach (var viewable in _viewables)
+            {
+                viewerComponent.TryDeregisterViewable(viewable);
+            }
+            _viewers.Remove(viewerComponent);
         }
         void DeregisterViewable(ViewableComponent viewableComponent)
         {
@@ -73,6 +81,7 @@ namespace HunterAllen.CharacterStateMachine
             {
                 viewer.TryDeregisterViewable(viewableComponent);
             }
+            _viewables.Remove(viewableComponent);
         }
         #endregion
 

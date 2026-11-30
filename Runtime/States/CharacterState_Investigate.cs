@@ -22,11 +22,14 @@ namespace HunterAllen.CharacterStateMachine
         public override void OnUpdateState()
         {
             _agent.SetDestination(ProvidePosition());
+
+            if (_agent.isPathStale && !_isPathStale) _isPathStale = true; 
         }
         public override void OnExitState()
         {
             _brain.OnInterest -= OnInterest;
             _brain.MarkAsVisited(_brain.CurrentPointId);
+            _isPathStale = false;
         }
 
         void OnInterest(Vector3 point)
@@ -34,7 +37,8 @@ namespace HunterAllen.CharacterStateMachine
             
         }
 
+        bool _isPathStale;
         public override Vector3 ProvidePosition() => _brain.FindHighestCertaintyPoint().ClosestPointOnNavMesh();
-        public override bool DestinationCondition() => !_brain.HasCurrentPoint.EvaluateCondition() || Vector3.Distance(_agent.transform.position, _agent.destination) < 1f;
+        public override bool DestinationCondition() => !_brain.HasCurrentPoint.EvaluateCondition() || Vector3.Distance(_agent.transform.position, _agent.destination) < 1f || _isPathStale;
     }
 }

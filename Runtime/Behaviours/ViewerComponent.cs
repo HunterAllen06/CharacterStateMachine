@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using HunterAllen.Utility;
+
 #if ODIN_INSPECTOR
 using Sirenix.OdinInspector;
 #endif
@@ -25,8 +27,12 @@ namespace HunterAllen.CharacterStateMachine
         #if ODIN_INSPECTOR
         [BoxGroup("Vision")]
         #endif
-        [UnityEngine.Serialization.FormerlySerializedAs("_distance")]
         public float MaxDistance = 50f;
+
+        #if ODIN_INSPECTOR
+        [BoxGroup("Vision")]
+        #endif
+        public LayerMask LineOfSightLayer = 1;
 
         #if ODIN_INSPECTOR
         [BoxGroup("Vision")]
@@ -169,14 +175,15 @@ namespace HunterAllen.CharacterStateMachine
         }
         bool TargetInLineOfSight(out float distanceToTarget)
         {
-            if (!Physics.Raycast(_eyeTransform.position, _directionToTarget, out RaycastHit hit, MaxDistance))
+            if (!Physics.Raycast(_eyeTransform.position, _directionToTarget, out RaycastHit hit, MaxDistance, LineOfSightLayer, QueryTriggerInteraction.Ignore) ||
+                !hit.collider.gameObject.TryGetComponent(out ViewableComponent viewable))
             {
                 distanceToTarget = float.MaxValue;
                 return false;
             }
 
             distanceToTarget = hit.distance;
-            return _tags.Contains(hit.collider.tag);
+            return _tags.Contains(viewable.Tag);
         }
 
         /// <summary>

@@ -30,13 +30,14 @@ namespace HunterAllen.CharacterStateMachine
 
                 if (!Brain.Points.TryGetValue(id, out var point)) continue;
                 
-                if (point.Item1 != viewable.transform.position)
+                if (point.Item1 != viewable.transform.position || point.Item2 != Eyes.Certainties[viewable])
                 {
-                    Brain.Points[id] = (viewable.transform.position, point.Item2);
-                }
-                if (point.Item2 != Eyes.Certainties[viewable])
-                {
-                    Brain.Points[id] = (point.Item1, Eyes.Certainties[viewable]);
+                    Brain.Points[id] = (viewable.transform.position, Eyes.Certainties[viewable]);
+                    
+                    if (Brain.CurrentPointId == id)
+                    {
+                        Brain.Point = viewable.transform.position;
+                    }
                 }
             }
         }
@@ -60,10 +61,7 @@ namespace HunterAllen.CharacterStateMachine
             var id = component.GetInstanceID().ToString();
             #endif
 
-            // might still use this
-            // Brain.ConvertTransformToPoint(component.transform);
-            Brain.RemovePoint(id);
-            Brain.FindHighestCertaintyPoint();
+            // Brain.ConvertToInstance(id);
         }
     }
 }

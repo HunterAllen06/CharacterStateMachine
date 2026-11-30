@@ -9,57 +9,42 @@ namespace HunterAllen.CharacterStateMachine
     public class CharacterState_Avoid : CharacterMovementState
     {
         CharacterBrain _brain;
-        Character_WanderContext _wanderContext;
 
-        float _elapsedTime;
-        float _timeAwayFromTarget;
-        float _cooldown;
         float _distanceToTarget;
+        float _escapeDistance;
+        float _recalculateInterval;
 
-        public CharacterState_Avoid(ICharacterStateMachine context, Character_WanderContext wanderContext, CharacterBrain brain) : base(context)
+        public CharacterState_Avoid(ICharacterStateMachine context, CharacterBrain brain, float escapeDistance, float recalculateInterval) : base(context)
         {
             _brain = brain;
-            _wanderContext = wanderContext;
+            _escapeDistance = escapeDistance;
+            _recalculateInterval = recalculateInterval;
         }
     
         public override void OnEnterState()
         {
             base.OnEnterState();
-            
-            _timeAwayFromTarget = 0f;
-            _cooldown = 0f;
-            _context.Agent.isStopped = false;
         }
+        float _nextTime;
         public override void OnUpdateState()
         {
-            // _targetDetectionContext.AssignClosestAvailableTarget();
-
-            if (_brain.CurrentPoint == default)
+            if (Time.time < _nextTime) return;
+            _nextTime = Time.time + _recalculateInterval;
+            _agent.SetDestination(ProvidePosition());
+            Debug.DrawLine(_agent.destination, _agent.destination + 4 * Vector3.up, Color.green);
+            _distanceToTarget = _agent.GetPathDistanceNonAlloc(_brain.CurrentPoint.ClosestPointOnNavMesh());
+        }
+        public override void OnExitState()
+        {
+            if (_brain.HasCurrentPoint.EvaluateCondition())
             {
-                _timeAwayFromTarget += Time.deltaTime;
-                return;
+                _brain.MarkAsVisited(_brain.CurrentPointId);
             }
-            else if (_timeAwayFromTarget > 0f)
-            {
-                _timeAwayFromTarget = 0f;
-            }
-            
-            if (_cooldown > 0)
-            {
-                _cooldown -= Time.deltaTime;
-                return;
-            }
-    
-            _context.Agent.SetDestination(ProvidePosition());
-            _distanceToTarget = _context.Agent.GetPathDistanceNonAlloc(_brain.CurrentPoint);
-            _cooldown = 0.6f;
         }
 
-        public override Vector3 ProvidePosition() => FindEscapePosition(_context.Agent.transform.position - _brain.CurrentPoint);
-        public override bool DestinationCondition() => _distanceToTarget >= _wanderContext.WanderRadius || _timeAwayFromTarget > 0.5f;
+        public override Vector3 ProvidePosition() => FindEscapePosition((_agent.transform.position - _brain.CurrentPoint).normalized);
+        public override bool DestinationCondition() => !_brain.HasCurrentPoint.EvaluateCondition() || _distanceToTarget >= _escapeDistance || Vector3.Distance(_agent.transform.position, _furthestHit.position) < 1f;
 
-        Vector3 _directEscape;
-        NavMeshHit _directHit;
         Vector3 _rightDirection;
         Vector3[] _escapeDirections;
         Vector3 _attemptedEscape;
@@ -68,16 +53,13 @@ namespace HunterAllen.CharacterStateMachine
         float _furthestDistance;
         Vector3 FindEscapePosition(Vector3 directionFromTarget)
         {
-            _directEscape = _context.Agent.transform.position + directionFromTarget.normalized * _wanderContext.WanderRadius;
-            NavMesh.SamplePosition(_directEscape, out _directHit, _wanderContext.WanderRadius, NavMesh.AllAreas);
-
-            _rightDirection = Vector3.Cross(Vector3.up, directionFromTarget.normalized).normalized;
+            _rightDirection = Vector3.Cross(Vector3.up, directionFromTarget).normalized;
             _escapeDirections = new Vector3[]
             {
+                directionFromTarget,
                 _rightDirection,
                 -_rightDirection,
-                directionFromTarget.normalized,
-                -directionFromTarget.normalized
+                -directionFromTarget,
             };
 
             _furthestDistance = 0f;
@@ -85,13 +67,16 @@ namespace HunterAllen.CharacterStateMachine
 
             foreach (Vector3 direction in _escapeDirections)
             {
-                _attemptedEscape = _context.Agent.transform.position + direction * _wanderContext.WanderRadius;
+                _attemptedEscape = _agent.transform.position + direction * _escapeDistance;
 
-                if (NavMesh.SamplePosition(_attemptedEscape, out _attemptedHit, _wanderContext.WanderRadius, NavMesh.AllAreas))
+                NavMeshPath path = new();
+                if (NavMesh.SamplePosition(_attemptedEscape, out _attemptedHit, _escapeDistance, NavMesh.AllAreas) &&
+                    NavMesh.CalculatePath(_agent.transform.position, _attemptedHit.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete)
                 {
-                    if (Vector3.Distance(_brain.CurrentPoint, _attemptedHit.position) >= _furthestDistance)
+                    var distance = Vector3.Distance(_brain.CurrentPoint, _attemptedHit.position);
+                    if (distance >= _furthestDistance)
                     {
-                        _furthestDistance = Vector3.Distance(_brain.CurrentPoint, _attemptedHit.position);
+                        _furthestDistance = distance;
                         _furthestHit = _attemptedHit;
                     }
                 }
@@ -99,26 +84,10 @@ namespace HunterAllen.CharacterStateMachine
 
             if (_furthestHit.hit)
             {
-                if (_directHit.hit)
-                {
-                    // If a direct escape isn't the best route
-                    if (_context.Agent.GetPathDistanceNonAlloc(_directHit.position) < _furthestDistance)
-                    {
-                        return _furthestHit.position;
-                    }
-                }
-                else
-                {
-                    return _furthestHit.position;
-                }
-            }
-            // If a direct escape is available
-            if (_directHit.hit)
-            {
-                return _directHit.position;
+                return _furthestHit.position;
             }
 
-            return _context.Agent.transform.position + directionFromTarget.normalized * 0.1f;
+            return _agent.transform.position + directionFromTarget * 1f;
         }
 
 #if UNITY_EDITOR
@@ -128,7 +97,7 @@ namespace HunterAllen.CharacterStateMachine
 
             foreach (var direction in _escapeDirections)
             {
-                Gizmos.DrawLine(_context.Agent.transform.position, _context.Agent.transform.position + direction);
+                Gizmos.DrawLine(_agent.transform.position, _agent.transform.position + direction);
             }
 
             Gizmos.color = Color.yellow;

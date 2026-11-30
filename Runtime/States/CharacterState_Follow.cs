@@ -6,14 +6,14 @@ namespace HunterAllen.CharacterStateMachine
 {
     public class CharacterState_Follow : CharacterMovementState
     {
-        Character_TargetDetectionContext _targetDetectionContext;
+        CharacterBrain _brain;
 
         float _timeAwayFromTarget;
         public Vector3 InvestigationPoint;
 
-        public CharacterState_Follow(ICharacterStateMachine context, Character_TargetDetectionContext targetDetectionContext) : base(context)
+        public CharacterState_Follow(ICharacterStateMachine context, CharacterBrain brain) : base(context)
         {
-            _targetDetectionContext = targetDetectionContext;
+            _brain = brain;
         }
     
         public override void OnUpdateState()
@@ -23,7 +23,7 @@ namespace HunterAllen.CharacterStateMachine
                 // _targetDetectionContext.AssignClosestAvailableTarget();
             }
     
-            if (!_targetDetectionContext.KnowsWhereTargetIs())
+            if (!_brain.HasCurrentPoint.EvaluateCondition())
             {
                 _timeAwayFromTarget += Time.deltaTime;
                 return;
@@ -36,7 +36,7 @@ namespace HunterAllen.CharacterStateMachine
             _agent.SetDestination(ProvidePosition());
         }
         
-        public override Vector3 ProvidePosition() => _context.Target.position;
+        public override Vector3 ProvidePosition() => _brain.CurrentPoint;
         public override bool DestinationCondition() => _timeAwayFromTarget > 0.5f;
     }
 }
