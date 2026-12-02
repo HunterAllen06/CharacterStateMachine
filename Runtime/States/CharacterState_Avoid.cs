@@ -31,7 +31,6 @@ namespace HunterAllen.CharacterStateMachine
             if (Time.time < _nextTime) return;
             _nextTime = Time.time + _recalculateInterval;
             _agent.SetDestination(ProvidePosition());
-            Debug.DrawLine(_agent.destination, _agent.destination + 4 * Vector3.up, Color.green);
             _distanceToTarget = _agent.GetPathDistanceNonAlloc(_brain.CurrentPoint.ClosestPointOnNavMesh());
         }
         public override void OnExitState()
