@@ -16,7 +16,7 @@ namespace HunterAllen.CharacterStateMachine
 
         public Dictionary<string, (Vector3, float)> Points = new();
 
-        List<ICharacterBrainUser> _users = new();
+        public List<ICharacterBrainUser> Users = new();
 
         public event Action<Vector3> OnInterest;
         public Condition HasCurrentPoint;
@@ -46,16 +46,16 @@ namespace HunterAllen.CharacterStateMachine
 
         public void Update()
         {
-            if (_users == null) return;
-            foreach (var user in _users)
+            if (Users == null) return;
+            foreach (var user in Users)
             {
                 user.Update();
             }
         }
 
         #region Providers
-        internal void AddUser(ICharacterBrainUser user) => _users.Add(user);
-        internal void RemoveUser(ICharacterBrainUser user) => _users.Remove(user);
+        internal void AddUser(ICharacterBrainUser user) => Users.Add(user);
+        internal void RemoveUser(ICharacterBrainUser user) => Users.Remove(user);
         #endregion
 
         #region Points
@@ -83,7 +83,7 @@ namespace HunterAllen.CharacterStateMachine
 
         public void MarkAsVisited(string id)
         {
-            if (!Points.ContainsKey(id)) return;
+            if (id == null || !Points.ContainsKey(id)) return;
             RemovePoint(id);
             FindHighestCertaintyPoint();
         }

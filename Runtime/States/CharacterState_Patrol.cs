@@ -15,11 +15,17 @@ namespace HunterAllen.CharacterStateMachine
             
         }
 
-        public override Vector3 ProvidePosition() => GetRandomPatrolPoint().transform.position;
-        public override bool DestinationCondition() => Vector3.Distance(_agent.transform.position, _agent.destination) < 1f;
+        public override Vector3 ProvidePosition()
+        {
+            var point = GetRandomPatrolPoint();
+            return point ? point.transform.position : _agent.nextPosition;
+        }
+
+        public override bool DestinationCondition() => Vector3.Distance(_agent.transform.position, CurrentPatrolPoint ? CurrentPatrolPoint.transform.position : _agent.destination) < 1f;
 
         PatrolPoint GetRandomPatrolPoint()
         {
+            if (CurrentPatrolPoint == null) return null;
             foreach (var p in CurrentPatrolPoint.SurroundingPoints)
             {
                 if (!VisitedPoints.Contains(p))
