@@ -13,6 +13,8 @@ namespace HunterAllen.CharacterStateMachine
 
         Dictionary<ViewableComponent, float> _points = new();
 
+        HashSet<ViewableComponent> _lost = new();
+
         public void _Initialize(CharacterBrain brain)
         {
             Eyes.OnViewableSeen += OnViewableSeen;
@@ -28,7 +30,7 @@ namespace HunterAllen.CharacterStateMachine
                 var id = viewable.GetInstanceID().ToString();
                 #endif
 
-                if (!Brain.Points.TryGetValue(id, out var point)) continue;
+                if (!Brain.Points.TryGetValue(id, out var point) || _lost.Contains(viewable)) continue;
                 
                 if (point.Item1 != viewable.transform.position || point.Item2 != Eyes.Certainties[viewable])
                 {
@@ -40,6 +42,12 @@ namespace HunterAllen.CharacterStateMachine
                     }
                 }
             }
+
+            #if UNITY_6000_0_OR_NEWER
+            _lost.RemoveWhere(x => !Brain.Points.ContainsKey(x.GetEntityId().ToString()));
+            #else
+            _lost.RemoveWhere(x => !Brain.Points.ContainsKey(x.GetInstanceID().ToString()));
+            #endif
         }
 
         void OnViewableSeen(ViewableComponent component)
@@ -49,6 +57,8 @@ namespace HunterAllen.CharacterStateMachine
             #else
             var id = component.GetInstanceID().ToString();
             #endif
+            
+            _lost.Remove(component);
             
             Brain.AddPoint(id, component.transform.position, Eyes.Certainties[component]);
         }
@@ -60,6 +70,8 @@ namespace HunterAllen.CharacterStateMachine
             #else
             var id = component.GetInstanceID().ToString();
             #endif
+
+            _lost.Add(component);
 
             // Brain.ConvertToInstance(id);
         }

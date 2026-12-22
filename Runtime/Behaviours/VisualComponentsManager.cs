@@ -7,7 +7,6 @@ namespace HunterAllen.CharacterStateMachine
     [DefaultExecutionOrder(-1)]
     public class VisualComponentsManager : MonoBehaviour
     {
-        public static VisualComponentsManager Instance => _instance ??= new GameObject("VisualComponentsManager").AddComponent<VisualComponentsManager>();
         static VisualComponentsManager _instance;
 
         static List<ViewerComponent> _viewers = new();
@@ -17,22 +16,24 @@ namespace HunterAllen.CharacterStateMachine
         internal static void Register(ViewerComponent viewerComponent)
         {
             if (!Application.isPlaying) return;
-            Instance.RegisterViewer(viewerComponent);
+            VerifyInstance();
+            _instance.RegisterViewer(viewerComponent);
         }
         internal static void Register(ViewableComponent viewableComponent)
         {
             if (!Application.isPlaying) return;
-            Instance.RegisterViewable(viewableComponent);
+            VerifyInstance();
+            _instance.RegisterViewable(viewableComponent);
         }
         internal static void Deregister(ViewerComponent viewerComponent)
         {
-            if (!Application.isPlaying) return;
-            Instance.DeregisterViewer(viewerComponent);
+            if (!Application.isPlaying || _instance == null) return;
+            _instance.DeregisterViewer(viewerComponent);
         }
         internal static void Deregister(ViewableComponent viewableComponent)
         {
-            if (!Application.isPlaying) return;
-            Instance.DeregisterViewable(viewableComponent);
+            if (!Application.isPlaying || _instance == null) return;
+            _instance.DeregisterViewable(viewableComponent);
         }
 
         void OnEnable()
@@ -42,6 +43,8 @@ namespace HunterAllen.CharacterStateMachine
                 Destroy(gameObject);
                 return;
             }
+
+            _instance = this;
         }
         void OnDestroy()
         {
@@ -102,10 +105,19 @@ namespace HunterAllen.CharacterStateMachine
         {
             foreach (var viewable in viewer._viewables)
             {
+                if (viewable == null) continue;
                 var distance = Vector3.Distance(viewer.transform.position, viewable.transform.position);
                 if (distance > viewer.MaxDistance) continue;
                 viewer.Check(viewable);
             }
         }
+
+        public static void Cleanup()
+        {
+            _viewables.Clear();
+            _viewers.Clear();
+        }
+
+        static void VerifyInstance() => _instance ??= new GameObject("VisualComponentsManager").AddComponent<VisualComponentsManager>();
     }
 }

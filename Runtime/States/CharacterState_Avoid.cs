@@ -10,9 +10,10 @@ namespace HunterAllen.CharacterStateMachine
     {
         CharacterBrain _brain;
 
-        float _distanceToTarget;
         float _escapeDistance;
         float _recalculateInterval;
+        float _distanceToTarget;
+        bool _forgetPointOnExitState = true;
 
         public CharacterState_Avoid(ICharacterStateMachine context, CharacterBrain brain, float escapeDistance, float recalculateInterval) : base(context)
         {
@@ -20,6 +21,9 @@ namespace HunterAllen.CharacterStateMachine
             _escapeDistance = escapeDistance;
             _recalculateInterval = recalculateInterval;
         }
+
+        public void SetEscapeDistance(float distance = 10f) => _escapeDistance = distance;
+        public void SetForgetPointOnExitState(bool value = true) => _forgetPointOnExitState = value;
     
         public override void OnEnterState()
         {
@@ -35,7 +39,7 @@ namespace HunterAllen.CharacterStateMachine
         }
         public override void OnExitState()
         {
-            if (_brain.HasCurrentPoint.EvaluateCondition())
+            if (_forgetPointOnExitState && _brain.HasCurrentPoint.EvaluateCondition())
             {
                 _brain.MarkAsVisited(_brain.CurrentPointId);
             }
@@ -69,8 +73,11 @@ namespace HunterAllen.CharacterStateMachine
                 _attemptedEscape = _agent.transform.position + direction * _escapeDistance;
 
                 NavMeshPath path = new();
+                var filter = new NavMeshQueryFilter() { agentTypeID = _agent.agentTypeID, areaMask = NavMesh.AllAreas };
+                
                 if (NavMesh.SamplePosition(_attemptedEscape, out _attemptedHit, _escapeDistance, NavMesh.AllAreas) &&
-                    NavMesh.CalculatePath(_agent.transform.position, _attemptedHit.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete)
+                    NavMesh.CalculatePath(_agent.transform.position, _attemptedHit.position, filter, path) &&
+                    path.status == NavMeshPathStatus.PathComplete)
                 {
                     var distance = Vector3.Distance(_brain.CurrentPoint, _attemptedHit.position);
                     if (distance >= _furthestDistance)
